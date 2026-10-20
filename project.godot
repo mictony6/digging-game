@@ -16,6 +16,10 @@ run/main_scene="uid://d2rwq3anfdsn8"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
 
+[audio]
+
+buses/default_bus_layout="uid://buld8kxvdq7sm"
+
 [autoload]
 
 QuotaManager="*res://game/quota_manager.gd"
@@ -25,6 +29,7 @@ ExpenseManager="*uid://cxi4xlfrmlq26"
 DateManager="*uid://crjiivy1niwso"
 PauseStateManager="*uid://duvp4bfarcoft"
 QuestManager="*uid://mq0wa0d3p20p"
+AudioManager="*uid://bxr51q3llimjq"
 
 [display]
 

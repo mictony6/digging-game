@@ -7,6 +7,7 @@
 [resource]
 albedo_texture = ExtResource("1_di4r4")
 metallic = 1.0
+metallic_specular = 0.0
 metallic_texture = ExtResource("2_hc7ct")
 metallic_texture_channel = 2
 roughness_texture = ExtResource("2_hc7ct")

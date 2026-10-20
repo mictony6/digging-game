@@ -14,7 +14,6 @@
 [ext_resource type="Resource" uid="uid://ucf3cfxpg7gj" path="res://data/items/TorchItem.tres" id="4_m1mwl"]
 [ext_resource type="Resource" uid="uid://boen3vimvygwh" path="res://data/crafting/BombRecipe.tres" id="4_m3vrt"]
 [ext_resource type="PackedScene" uid="uid://cnsi80dh14xy6" path="res://effects/hitparticleseffect.tscn" id="4_q57vx"]
-[ext_resource type="PackedScene" uid="uid://buxr6qhn67k7e" path="res://effects/break_rock_particles.tscn" id="5_ak4un"]
 [ext_resource type="PackedScene" uid="uid://btl12hu81c37h" path="res://environment/lightpost/torch.tscn" id="5_oj2y3"]
 [ext_resource type="PackedScene" uid="uid://wf6ij42xq2w2" path="res://entities/tools/Tool.tscn" id="6_1ms0h"]
 [ext_resource type="Shader" uid="uid://dq3dij6k6hn5t" path="res://shaders/outline.tres" id="6_j531f"]
@@ -37,6 +36,7 @@
 [ext_resource type="Script" uid="uid://dkea10ua38epr" path="res://entities/player/states/fall.gd" id="17_j531f"]
 [ext_resource type="Script" uid="uid://c2bq2xjcl88t5" path="res://entities/player/states/crouch.gd" id="19_3uni3"]
 [ext_resource type="PackedScene" uid="uid://t27wsbwa8oer" path="res://systems/health/has_health.tscn" id="19_4fbvh"]
+[ext_resource type="AudioStream" uid="uid://ckuhqspmomff1" path="res://audio/mining/mining_sparks.wav" id="19_bftun"]
 [ext_resource type="PackedScene" uid="uid://c7insi1sybo2e" path="res://systems/physics/is_knockbacked.tscn" id="20_3uni3"]
 [ext_resource type="PackedScene" uid="uid://dyst6k0o03jhc" path="res://systems/oxygen/has_oxygen.tscn" id="20_ux552"]
 [ext_resource type="Script" uid="uid://ba70ixhalfeix" path="res://entities/player/states/riding_minecart.gd" id="22_3o0g8"]
@@ -571,6 +571,8 @@ shape = SubResource("CapsuleShape3D_ny0t1")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 script = ExtResource("2_fmb3c")
 
+[node name="PlayerAudioListener" type="AudioListener3D" parent="Head" unique_id=248890158]
+
 [node name="Arms" type="Node3D" parent="Head" unique_id=575362545]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, -0.113, 0.208)
 script = ExtResource("2_sway1")
@@ -960,17 +962,23 @@ material_overlay = SubResource("ShaderMaterial_npcl8")
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_ax5yc")
 
-[node name="ToolManager" type="Node3D" parent="Head" unique_id=1393119786 node_paths=PackedStringArray("current_tool", "tool_raycast", "tool_area3d", "arm_animations")]
+[node name="ToolManager" type="Node3D" parent="Head" unique_id=1393119786 node_paths=PackedStringArray("current_tool", "tool_raycast", "arm_animations")]
 script = ExtResource("3_rl6fg")
 current_tool = NodePath("../BoneAttachment3D/Tool")
 tool_raycast = NodePath("RayCast3D")
-tool_area3d = NodePath("ToolAreaCollision")
-hit_particles = ExtResource("4_q57vx")
-break_particles = ExtResource("5_ak4un")
 mining_tool_data = ExtResource("102_miningdata")
 shooting_tool_data = ExtResource("103_shootingdata")
 scanner_tool_data = ExtResource("104_scannerdata")
 arm_animations = NodePath("../Arms/AnimationTree")
+
+[node name="Audio" type="Node" parent="Head/ToolManager" unique_id=37857028]
+
+[node name="MiningSparks" type="AudioStreamPlayer3D" parent="Head/ToolManager/Audio" unique_id=1499172596]
+top_level = true
+stream = ExtResource("19_bftun")
+volume_db = -6.0
+unit_size = 3.0
+bus = &"Player"
 
 [node name="RayCast3D" type="RayCast3D" parent="Head/ToolManager" unique_id=1059309043]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.42729235)
@@ -1003,8 +1011,13 @@ initial_state = NodePath("Idle")
 [node name="Idle" type="Node" parent="Head/ToolManager/StateMachine" unique_id=1068934479]
 script = ExtResource("100_toolidle")
 
-[node name="Mining" type="Node" parent="Head/ToolManager/StateMachine" unique_id=1344941945]
+[node name="Mining" type="Node" parent="Head/ToolManager/StateMachine" unique_id=1344941945 node_paths=PackedStringArray("sparks_stream_player", "beam", "flicker", "aoe_area")]
 script = ExtResource("100_toolmining")
+sparks_stream_player = NodePath("../../Audio/MiningSparks")
+beam = NodePath("../../../BoneAttachment3D/Tool/Beam")
+flicker = NodePath("../../ToolFlicker")
+aoe_area = NodePath("../../ToolAreaCollision")
+hit_particles = ExtResource("4_q57vx")
 
 [node name="Walking" type="Node" parent="Head/ToolManager/StateMachine" unique_id=1344941946]
 script = ExtResource("100_toolwalking")
@@ -1014,10 +1027,6 @@ script = ExtResource("101_toolshooting")
 
 [node name="Scanning" type="Node" parent="Head/ToolManager/StateMachine" unique_id=1344941948]
 script = ExtResource("101_toolscanning")
-
-[node name="AudioListener3D" type="AudioListener3D" parent="Head" unique_id=77155747]
-doppler_tracking = 2
-current = true
 
 [node name="StateMachine" type="Node" parent="." unique_id=1800093817 node_paths=PackedStringArray("initial_state")]
 script = ExtResource("7_rl6fg")

@@ -6,6 +6,7 @@
 [ext_resource type="ArrayMesh" uid="uid://c47j6vj4hh7lv" path="res://assets/meshes/moving_platform/moving platform_Cube_001.res" id="3_ycdcy"]
 [ext_resource type="Texture2D" uid="uid://bqc8rhy2h8msu" path="res://GreyboxTextures/greybox_light_solid.png" id="4_b5d0g"]
 [ext_resource type="Script" uid="uid://bom3k24q47p6c" path="res://systems/interaction/is_laser_interactable.gd" id="4_edow6"]
+[ext_resource type="Script" uid="uid://5eqbyy8w7wbm" path="res://entities/moving_platform/control_button.gd" id="6_edow6"]
 
 [sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_tnall"]
 points = PackedVector3Array(-0.9001566, 0.09999021, -1, -0.9001566, 0.39996085, -1, 0.8999609, 0.09999021, -1, -0.9001566, 0.029267816, -0.9708301, -0.95790917, 0.042237666, -0.95790917, -0.9708301, 0.09999021, -0.9708301, -0.9708301, 0.39996085, -0.9708301, -0.95790917, 0.4577134, -0.95790917, -0.9001566, 0.47068325, -0.9708301, 0.8999609, 0.39996085, -1, 0.97063434, 0.09999021, -0.9708301, 0.95771337, 0.042237666, -0.95790917, 0.8999609, 0.029267816, -0.9708301, -0.9001566, 0, -0.9001566, -0.9708301, 0.029267816, -0.9001566, -1, 0.09999021, -0.9001566, -1, 0.39996085, -0.9001566, -0.9001566, 0.5, -0.9001566, -0.9708301, 0.47068325, -0.9001566, 0.8999609, 0.47068325, -0.9708301, 0.95771337, 0.4577134, -0.95790917, 0.97063434, 0.39996085, -0.9708301, 1, 0.09999021, -0.9001566, 0.8999609, 0, -0.9001566, 0.97063434, 0.029267816, -0.9001566, -0.9001566, 0, 0.8999609, -0.9708301, 0.029267816, 0.8999609, -1, 0.09999021, 0.8999609, -1, 0.39996085, 0.8999609, -0.9001566, 0.5, 0.8999609, 0.8999609, 0.5, -0.9001566, -0.9708301, 0.47068325, 0.8999609, 0.97063434, 0.47068325, -0.9001566, 1, 0.39996085, -0.9001566, 1, 0.09999021, 0.8999609, 0.8999609, 0, 0.8999609, 0.97063434, 0.029267816, 0.8999609, -0.9001566, 0.029267816, 0.97063434, -0.95790917, 0.042237666, 0.95771337, -0.9708301, 0.09999021, 0.97063434, -0.9708301, 0.39996085, 0.97063434, -0.95790917, 0.4577134, 0.95771337, -0.9001566, 0.47068325, 0.97063434, 0.8999609, 0.5, 0.8999609, 0.97063434, 0.47068325, 0.8999609, 1, 0.39996085, 0.8999609, 0.97063434, 0.09999021, 0.97063434, 0.95771337, 0.042237666, 0.95771337, 0.8999609, 0.029267816, 0.97063434, -0.9001566, 0.09999021, 1, -0.9001566, 0.39996085, 1, 0.8999609, 0.47068325, 0.97063434, 0.95771337, 0.4577134, 0.95771337, 0.97063434, 0.39996085, 0.97063434, 0.8999609, 0.09999021, 1, 0.8999609, 0.39996085, 1)
@@ -80,30 +81,18 @@ mesh = ExtResource("3_ycdcy")
 
 [node name="Controls" type="Node3D" parent="." unique_id=668777648]
 
-[node name="Forward" type="MeshInstance3D" parent="Controls" unique_id=1492926157]
+[node name="ControlButton" type="MeshInstance3D" parent="Controls" unique_id=1492926157 node_paths=PackedStringArray("body")]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 0, 0, 0)
 mesh = SubResource("ArrayMesh_h7kvy")
+script = ExtResource("6_edow6")
+body = NodePath("../..")
 
-[node name="IsLaserInteractable" type="Node" parent="Controls/Forward" unique_id=120498305]
+[node name="IsLaserInteractable" type="Node" parent="Controls/ControlButton" unique_id=120498305]
 script = ExtResource("4_edow6")
 
-[node name="Area3D" type="Area3D" parent="Controls/Forward" unique_id=2140872475]
+[node name="Area3D" type="Area3D" parent="Controls/ControlButton" unique_id=2140872475]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.742279e-08, 0.5, 1)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Controls/Forward/Area3D" unique_id=1206761398]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.742279e-08, -0.5, -1)
-shape = SubResource("ConvexPolygonShape3D_p5gx7")
-
-[node name="Backward" type="MeshInstance3D" parent="Controls" unique_id=1010024692]
-transform = Transform3D(1, 0, -1.7484555e-07, 0, 1, 0, 1.7484555e-07, 0, 1, 0, 0, 0)
-mesh = SubResource("ArrayMesh_h7kvy")
-
-[node name="IsLaserInteractable" type="Node" parent="Controls/Backward" unique_id=976970710]
-script = ExtResource("4_edow6")
-
-[node name="Area3D" type="Area3D" parent="Controls/Backward" unique_id=103338141]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.742279e-08, 0.5, 1)
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Controls/Backward/Area3D" unique_id=1319599530]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Controls/ControlButton/Area3D" unique_id=1206761398]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.742279e-08, -0.5, -1)
 shape = SubResource("ConvexPolygonShape3D_p5gx7")

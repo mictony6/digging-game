@@ -1,4 +1,20 @@
 [gd_resource type="AudioBusLayout" format=3 uid="uid://buld8kxvdq7sm"]
 
+[sub_resource type="AudioEffectEQ" id="AudioEffectEQ_j3pel"]
+resource_name = "EQ"
+band_db/32_hz = -60.0
+band_db/100_hz = -12.3
+band_db/320_hz = -23.0
+band_db/1000_hz = -52.5
+band_db/3200_hz = -8.4
+
 [resource]
 bus/0/bypass_fx = true
+bus/1/name = &"Player"
+bus/1/solo = false
+bus/1/mute = false
+bus/1/bypass_fx = false
+bus/1/volume_db = 0.0
+bus/1/send = &"Master"
+bus/1/effect/0/effect = SubResource("AudioEffectEQ_j3pel")
+bus/1/effect/0/enabled = true

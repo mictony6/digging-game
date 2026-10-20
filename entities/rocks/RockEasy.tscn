@@ -10,8 +10,10 @@
 [ext_resource type="PackedScene" uid="uid://dwpasbtc1ikic" path="res://entities/pickup/PickupItem.tscn" id="6_0c3hv"]
 [ext_resource type="Resource" uid="uid://domi23ux8ofsu" path="res://data/items/StickItem.tres" id="8_ljfkj"]
 [ext_resource type="Script" uid="uid://cifltgjkh0p2q" path="res://systems/mineable/is_mineable.gd" id="11_ismin"]
+[ext_resource type="AudioStream" uid="uid://cd6djl7gbii4a" path="res://audio/rocks/rock_break_soft.wav" id="12_25kht"]
 [ext_resource type="Script" uid="uid://dds4o604ms3ex" path="res://systems/mineable/has_drops.gd" id="12_hsdro"]
 [ext_resource type="Script" uid="uid://b3usssf8jsfah" path="res://systems/health/has_health.gd" id="12_ljfkj"]
+[ext_resource type="AudioStream" uid="uid://l1bdotfjmawk" path="res://audio/rocks/rock_break_hard.wav" id="13_3d7dp"]
 [ext_resource type="Script" uid="uid://dswlnpravxbgj" path="res://systems/quest/is_quest_target.gd" id="13_qtgt"]
 
 [sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_r8uvd"]
@@ -54,6 +56,8 @@ pickup_scene = ExtResource("6_0c3hv")
 [node name="IsMineable" type="Node" parent="." unique_id=811387160]
 script = ExtResource("11_ismin")
 break_particles = ExtResource("3_e1dj2")
+hit_sound = ExtResource("12_25kht")
+destroyed_sound = ExtResource("13_3d7dp")
 
 [node name="HasHealth" type="Node" parent="." unique_id=1171475170]
 script = ExtResource("12_ljfkj")

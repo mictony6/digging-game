@@ -24,6 +24,8 @@ func mine(damage: float, hit_position: Vector3, tool_tier: int) -> void:
 		return
 	if hit_position != Vector3.ZERO:
 		_last_hit_position = hit_position
+		_play_sound(hit_sound)
+
 	if _health:
 		_health.take_damage(damage)
 	else:
@@ -55,6 +57,7 @@ func _play_sound(stream: AudioStream) -> void:
 	player.global_position = get_parent().global_position
 	player.stream = stream
 	player.play()
+	player.volume_db = -6.0
 	player.finished.connect(player.queue_free)
 
 func destroy():
