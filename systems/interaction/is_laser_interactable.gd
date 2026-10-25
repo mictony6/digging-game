@@ -6,6 +6,7 @@ class_name IsLaserInteractable
 signal interacted
 signal interaction_ended
 
-# func _ready() -> void:
-#     if area:
-#         area.body_entered.connect()
+func _ready() -> void:
+	pass
+	# if area:
+		# area.body_entered.connect()

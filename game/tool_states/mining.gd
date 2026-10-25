@@ -32,7 +32,8 @@ func enter(_previous_state_path: String, _data := {}) -> void:
 
 
 func physics_update(delta: float) -> void:
-	if tool.current_attachment != ToolManager.Attachment.MINING:
+	if tool.current_attachment != ToolManager.Attachment.MINING \
+				or not tool.pressed or tool.current_durability <= 0:
 		finished.emit(IDLE)
 		return
 	if tool.tool_raycast.is_colliding():

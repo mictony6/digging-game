@@ -158,7 +158,7 @@ font_color = Color(0.46192288, 0.5847424, 0.62693316, 1)
 [node name="Main" type="Node3D" unique_id=217525979]
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1023374231]
-transform = Transform3D(1, 0, 0, 0, 0.7660444, 0.6427875, 0, -0.6427875, 0.7660443, 0, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 0.7660445, 0.6427876, 0, -0.6427876, 0.7660445, 0, 0, 0)
 shadow_enabled = true
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=2016625581]
@@ -238,11 +238,11 @@ transform = Transform3D(0.9659258, 0, 0.25881904, 0, 1, 0, -0.25881904, 0, 0.965
 [node name="WoodenCrate2" parent="LevelLoader/OverWorld" unique_id=530048680 instance=ExtResource("14_p3kna")]
 transform = Transform3D(0.40664238, 0.03561388, 0.91289294, -0.0435638, 0.99885917, -0.01956229, -0.9125482, -0.03181427, 0.40772992, -1, -24.838406, 8.5)
 
-[node name="WaterArea2" parent="LevelLoader/OverWorld" unique_id=2035181480 instance=ExtResource("15_mwqh4")]
-transform = Transform3D(5.85, 0, 0, 0, 5.85, 0, 0, 0, 5.85, -5.518, -29.519, -12.48)
-
 [node name="WaterArea3" parent="LevelLoader/OverWorld" unique_id=836876503 instance=ExtResource("15_mwqh4")]
 transform = Transform3D(5.85, 0, 0, 0, 5.85, 0, 0, 0, 5.85, 23.707, -29.519, -12.48)
+
+[node name="WaterArea4" parent="LevelLoader/OverWorld" unique_id=865984856 instance=ExtResource("15_mwqh4")]
+transform = Transform3D(5.85, 0, 0, 0, 5.85, 0, 0, 0, 5.85, -5.5429993, -29.519, -12.48)
 
 [node name="Marker3D" type="Marker3D" parent="LevelLoader/OverWorld" unique_id=1582798423]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, -29.135935, -22.5)
@@ -889,6 +889,7 @@ transform = Transform3D(0.5822327, -0.14570238, 0.79986036, 0.17435537, 0.983298
 
 [node name="3DCursor" parent="." unique_id=1948088902 instance=ExtResource("50_3al37")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.1158752, -24.477428, -19.305304)
+visible = false
 metadata/cursor_id = 0
 metadata/size_scale = 1.0
 metadata/show_title_label = true

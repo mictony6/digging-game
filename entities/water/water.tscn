@@ -16,8 +16,7 @@ mesh = SubResource("QuadMesh_x56v6")
 surface_material_override/0 = ExtResource("1_02y12")
 
 [node name="ReflectionProbe" type="ReflectionProbe" parent="." unique_id=2110762065]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.68376, 0)
-size = Vector3(30, 30, 30)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.18376, 0)
 enable_shadows = true
 
 [node name="WaterArea" type="Node3D" parent="." unique_id=941027867]

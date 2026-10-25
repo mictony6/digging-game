@@ -2,14 +2,18 @@ shader_type spatial;
 render_mode depth_draw_opaque, cull_back, diffuse_burley;
 
 group_uniforms Colors;
-uniform vec4 primaryColor : source_color;
-uniform vec4 secondaryColor: source_color;
-uniform float roughness : hint_range(0.0, 1.0, 0.1)  = 0.2;
+uniform float roughness : hint_range(0.0, 1.0, 0.01)  = 0.2;
 group_uniforms NormalMaps;
 uniform sampler2D normalMapA : hint_normal, filter_linear_mipmap_anisotropic ;
 uniform sampler2D normalMapB : hint_normal, filter_linear_mipmap_anisotropic;
 uniform float normalMapAStrength = 0.5;
 uniform float normalMapBStrength = 0.5;
+// Fine ripples: normalMapA resampled at a higher tiling on top of A and B, so
+// glints get small and crisp without a higher-res texture. Fragment-only --
+// too small to be worth displacing the mesh for.
+uniform float detailScale : hint_range(1.0, 16.0, 0.1) = 4.0;
+uniform float detailStrength : hint_range(0.0, 1.0, 0.01) = 0.3;
+uniform vec2 movementDirectionDetail = vec2(0.05, -0.15);
 group_uniforms Movement;
 uniform float heightScale = 0.1;
 uniform float uvScale = 1.0;
@@ -45,10 +49,15 @@ uniform vec4 foamColor : source_color = vec4(1.0);
 uniform float foamDepth : hint_range(0.0, 5.0, 0.01) = 1.0;
 uniform float foamStrength : hint_range(0.0, 1.0, 0.01) = 0.8;
 uniform float foamScale : hint_range(0.1, 10.0, 0.1) = 1.0;
-group_uniforms Depth;
-uniform float depthDistance : hint_range(0.0, 20.0, 0.1) = 4.0;
-uniform float beersLaw : hint_range(0.0, 20.0, 0.1) = 12.0;
-uniform float waterTransparency : hint_range(0.0, 1.0, 0.01) = 0.05;
+group_uniforms Absorption;
+// Per-channel Beer-Lambert: white light that travels absorptionDistance
+// meters through the water comes out as absorptionColor. Longer paths
+// (deeper water, grazing views) darken and shift further toward it.
+uniform vec4 absorptionColor : source_color = vec4(0.45, 0.75, 0.7, 1.0);
+uniform float absorptionDistance : hint_range(0.1, 20.0, 0.1) = 2.0;
+// Light scattered back out by the water itself. It fills in only as much as
+// the absorption takes away, so shallow water stays clear.
+uniform vec4 scatterColor : source_color = vec4(0.05, 0.12, 0.1, 1.0);
 group_uniforms Ripples;
 uniform vec2 ripple_origin = vec2(99999.0, 99999.0);
 uniform float ripple_origin_scale : hint_range(0.0, 1.0, 0.01) = 1.0;
@@ -198,6 +207,11 @@ void fragment() {
     normalB.xy *= normalMapBStrength;
 	vec3 blended = reorientNormals(normalA, normalB);
 
+	vec2 detailUV = uv * detailScale + movementDirectionDetail * TIME * movementStrength * detailScale;
+	vec3 normalDetail = texture(normalMapA, detailUV).rgb * 2.0 - 1.0;
+	normalDetail.xy *= detailStrength;
+	blended = reorientNormals(blended, normalDetail);
+
 	// Ripple normal via finite differences
 	float eps = 0.06;
 	float h0 = ripple_height(world_xz_pos);
@@ -225,8 +239,11 @@ void fragment() {
 	float depthTextureY = world.y / world.w;
 	float vertexY = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y;
 
-	float depthBlend = clamp((vertexY - depthTextureY) / depthDistance, 0.0, 1.0);
-	depthBlend = exp(-depthBlend * beersLaw);
+	// Distance light travels through the water from the scene behind to the
+	// surface, along the view ray.
+	vec4 scene_view = INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
+	float path = length(scene_view.xyz / scene_view.w - VERTEX);
+	vec3 transmittance = pow(max(absorptionColor.rgb, vec3(1e-4)), vec3(path / absorptionDistance));
 
 	// Foam
 	vec2 foamUV = uv * foamScale - uvMovement;
@@ -234,9 +251,10 @@ void fragment() {
 	float foamMask = 1.0 - clamp((vertexY - depthTextureY) / foamDepth, 0.0, 1.0);
 	float foam = foamTex * foamMask * foamStrength;
 
-	vec3 depthColor = mix(secondaryColor, primaryColor, depthBlend).rgb;
-	vec3 finalColor = mix(depthColor.rgb, screen, waterTransparency);
-	finalColor = mix(finalColor, screen, depthBlend * (1.0 - basic_fresnel));
+	// Light entering from below loses what the surface reflects (Schlick, F0
+	// of water ~0.02); the reflected part comes from SSR/IBL instead.
+	float surface_fresnel = 0.02 + 0.98 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0);
+	vec3 transmitted = screen * transmittance * (1.0 - surface_fresnel);
 
 	// Screen-space reflections
 	vec4 ssr = vec4(0.0);
@@ -254,12 +272,17 @@ void fragment() {
 		reflectAmount = ssr.a * schlick * ssr_strength * (1.0 - foam);
 	}
 
-	// Add foam on top
-	ALBEDO = mix(finalColor, foamColor.rgb, foam) * (1.0 - reflectAmount);
-	// The screen sample is already lit, so it goes in as emission rather than
-	// albedo. Where SSR hits, the probe/sky specular is faded out so the two
-	// reflections don't stack; where it misses, IBL reflection takes over.
-	EMISSION = ssr.rgb * reflectAmount;
+	// Only the scattered water color (and foam) is lit as a surface; the
+	// transmitted screen sample is already lit (including by lights under the
+	// water), so it goes in as emission -- as albedo it would be lit a second
+	// time by the surface's own lighting and go black wherever the surface is
+	// shadowed.
+	float keep = (1.0 - foam) * (1.0 - reflectAmount);
+	ALBEDO = mix(scatterColor.rgb * (1.0 - transmittance), foamColor.rgb, foam) * (1.0 - reflectAmount);
+	// The SSR sample is likewise already lit. Where SSR hits, the probe/sky
+	// specular is faded out so the two reflections don't stack; where it
+	// misses, IBL reflection takes over.
+	EMISSION = transmitted * keep + ssr.rgb * reflectAmount;
 	SPECULAR = 0.5 * (1.0 - ssr.a * ssr_strength);
 	ROUGHNESS = mix(roughness * (1.0 - basic_fresnel), 1.0, foam);
 	NORMAL_MAP = blended * 0.5 + 0.5;
