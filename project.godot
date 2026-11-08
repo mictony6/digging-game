@@ -152,4 +152,3 @@ equip_scanner={
 
 rendering_device/driver.windows="d3d12"
 textures/default_filters/anisotropic_filtering_level=4
-global_illumination/sdfgi/probe_ray_count=3
