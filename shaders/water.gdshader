@@ -15,8 +15,14 @@ uniform float detailScale : hint_range(1.0, 16.0, 0.1) = 4.0;
 uniform float detailStrength : hint_range(0.0, 1.0, 0.01) = 0.3;
 uniform vec2 movementDirectionDetail = vec2(0.05, -0.15);
 group_uniforms Movement;
-uniform float heightScale = 0.1;
 uniform float uvScale = 1.0;
+group_uniforms Swell;
+// Large slow waves: the normal maps resampled at a tiny world-space tiling so
+// their noise stretches into swells meters across. World space (not UV) keeps
+// adjacent water tiles seamless and the height independent of node scale.
+uniform float heightScale : hint_range(0.0, 2.0, 0.01) = 0.15; // meters
+uniform float swellScale : hint_range(0.005, 0.5, 0.005) = 0.05; // texture tiles per meter
+uniform float swellSpeed : hint_range(0.0, 2.0, 0.01) = 0.2;
 uniform vec2 movementDirection = vec2(0.1, 0.1);
 uniform vec2 movementDirectionA = vec2(0.1, 0.1);
 uniform vec2 movementDirectionB = vec2(-0.1, 0.1);
@@ -48,7 +54,25 @@ uniform sampler2D foamTexture : filter_linear_mipmap_anisotropic;
 uniform vec4 foamColor : source_color = vec4(1.0);
 uniform float foamDepth : hint_range(0.0, 5.0, 0.01) = 1.0;
 uniform float foamStrength : hint_range(0.0, 1.0, 0.01) = 0.8;
-uniform float foamScale : hint_range(0.1, 10.0, 0.1) = 1.0;
+uniform float foamScale : hint_range(0.01, 4.0, 0.01) = 0.3; // texture tiles per meter -- lower = bigger foam
+// Width of the dissolve edge: the depth mask thresholds the foam texture
+// rather than dimming it, so foam thins into specks instead of fading grey.
+uniform float foamSoftness : hint_range(0.01, 1.0, 0.01) = 0.15;
+uniform float foamDistortion : hint_range(0.0, 0.5, 0.01) = 0.1;
+uniform float foamSpeed : hint_range(0.0, 2.0, 0.01) = 0.3;
+// Lines that form out in the water and travel toward the shore.
+uniform float foamBandCount : hint_range(0.0, 8.0, 0.1) = 2.0;
+uniform float foamBandSpeed : hint_range(0.0, 4.0, 0.01) = 1.0;
+group_uniforms Edge;
+// Fades the whole surface out over this many meters (camera depth) where it
+// meets geometry, hiding the hard intersection line. 0 disables.
+uniform float edgeFadeDistance : hint_range(0.0, 1.0, 0.01) = 0.1;
+group_uniforms WakeFoam;
+// Collar around the player (set by WaterEffects from swim speed) and the
+// trail behind them, which spreads and thins as it ages.
+uniform float wakeFoamOrigin : hint_range(0.0, 1.0, 0.01) = 0.0;
+uniform float wakeFoamStrength : hint_range(0.0, 1.0, 0.01) = 0.8;
+uniform float wakeFoamFalloff : hint_range(0.5, 10.0, 0.1) = 3.0;
 group_uniforms Absorption;
 // Per-channel Beer-Lambert: white light that travels absorptionDistance
 // meters through the water comes out as absorptionColor. Longer paths
@@ -74,7 +98,6 @@ uniform float ripple_amplitude : hint_range(0.0, 0.15, 0.001) = 0.018;
 uniform float ripple_trail_scale : hint_range(0.0, 1.0, 0.01) = 0.4;
 uniform float ripple_falloff : hint_range(0.1, 5.0, 0.05) = 1.2;
 
-varying vec2 uvMovement;
 varying vec2 uvMovementA;
 varying vec2 uvMovementB;
 varying vec2 world_xz_pos;
@@ -120,6 +143,52 @@ float ripple_height(vec2 pos) {
 		trail += sin(dist * ripple_frequency - age * ripple_speed) * ripple_amplitude * ripple_trail_scale * falloff * fade;
 	}
 	return live + trail;
+}
+
+float wake_foam(vec2 pos) {
+	float f = exp(-length(pos - ripple_origin) * wakeFoamFalloff) * wakeFoamOrigin;
+	for (int i = 0; i < 12; i++) {
+		float age = ripple_trail_age[i];
+		float fade = 1.0 - smoothstep(0.0, 1.0, age / ripple_trail_lifetime);
+		if (fade <= 0.0) continue;
+		float dist = length(pos - ripple_trail_pos[i]);
+		f = max(f, exp(-dist * wakeFoamFalloff / (1.0 + age)) * fade);
+	}
+	return f * wakeFoamStrength;
+}
+
+// Cubic B-spline sample built from 4 bilinear taps. Stretched this far, plain
+// bilinear is piecewise linear -- each texel becomes a flat ramp with a crease
+// at its edges, which reads as stepping in both height and normals. The
+// B-spline is smooth across texel edges (slightly softer than the source).
+vec4 texture_bicubic(sampler2D tex, vec2 uv) {
+	vec2 size = vec2(textureSize(tex, 0));
+	vec2 p = uv * size - 0.5;
+	vec2 f = fract(p);
+	p -= f;
+	vec2 f2 = f * f;
+	vec2 f3 = f2 * f;
+	vec2 w0 = (1.0 - 3.0 * f + 3.0 * f2 - f3) / 6.0;
+	vec2 w1 = (4.0 - 6.0 * f2 + 3.0 * f3) / 6.0;
+	vec2 w2 = (1.0 + 3.0 * f + 3.0 * f2 - 3.0 * f3) / 6.0;
+	vec2 w3 = f3 / 6.0;
+	vec2 g0 = w0 + w1;
+	vec2 g1 = w2 + w3;
+	// Offsets that let one bilinear tap stand in for two weighted texels.
+	vec2 c0 = (p - 0.5 + w1 / g0) / size;
+	vec2 c1 = (p + 1.5 + w3 / g1) / size;
+	return g0.y * (g0.x * textureLod(tex, vec2(c0.x, c0.y), 0.0) + g1.x * textureLod(tex, vec2(c1.x, c0.y), 0.0))
+		+ g1.y * (g0.x * textureLod(tex, vec2(c0.x, c1.y), 0.0) + g1.x * textureLod(tex, vec2(c1.x, c1.y), 0.0));
+}
+
+float swell_height(vec2 world_xz) {
+	vec2 uv = world_xz * swellScale;
+	float t = TIME * swellSpeed * movementStrength;
+	// X-tilt of a normal map is a smooth signed field -- good enough as height.
+	// B at a different tiling so the two layers never line up and repeat.
+	float a = texture_bicubic(normalMapA, uv + movementDirectionA * t).x * 2.0 - 1.0;
+	float b = texture_bicubic(normalMapB, uv * 0.7 + movementDirectionB * t).x * 2.0 - 1.0;
+	return (a + b) * 0.5 * heightScale;
 }
 
 vec2 view_to_uv(vec3 p, mat4 proj) {
@@ -181,21 +250,24 @@ vec4 trace_ssr(vec3 origin, vec3 dir, mat4 proj, mat4 inv_proj, float jitter) {
 }
 
 void vertex() {
-	uvMovement = movementDirection * TIME * movementStrength;
 	uvMovementA = movementDirectionA * TIME * movementStrength;
 	uvMovementB = movementDirectionB * TIME * movementStrength;
-	vec2 uv = UV * uvScale;
-	// Height derived straight from the two normal maps' tilt (no separate
-	// height texture) -- the X-tilt channel is signed, so it bobs up where a
-	// normal leans one way and down where it leans the other, roughly
-	// tracking each map's local peaks/troughs.
-	vec3 heightNormalA = texture(normalMapA, uv + uvMovementA).rgb * 2.0 - 1.0;
-	vec3 heightNormalB = texture(normalMapB, uv + uvMovementB).rgb * 2.0 - 1.0;
-	float height = heightNormalA.x * normalMapAStrength + heightNormalB.x * normalMapBStrength;
- 	VERTEX.y += height * heightScale;
-
 	world_xz_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
-	VERTEX.y += ripple_height(world_xz_pos);
+
+	// Swell height and its normal (finite differences), both in world units.
+	float e = 0.5;
+	float h = swell_height(world_xz_pos);
+	float hx = swell_height(world_xz_pos + vec2(e, 0.0));
+	float hz = swell_height(world_xz_pos + vec2(0.0, e));
+	vec3 world_normal = normalize(vec3(h - hx, e, h - hz));
+	// Back to model space. Assumes uniform scale s: inverse(M) = transpose(M) / s^2,
+	// and normals go world->model along transpose(M).
+	mat3 m = mat3(MODEL_MATRIX);
+	float s2 = dot(m[1], m[1]);
+	VERTEX += transpose(m) * vec3(0.0, h, 0.0) / s2;
+	NORMAL = normalize(transpose(m) * world_normal);
+	// Player ripples stay fragment-only (normals in fragment()): their sub-meter
+	// wavelength would need a far denser mesh than is worth it to displace.
 }
 void fragment() {
 	vec2 uv = UV * uvScale;
@@ -235,8 +307,6 @@ void fragment() {
 
 	//depth
 	vec3 ndc = vec3(finalUV * 2.0 - 1.0, depth);
-	vec4 world = INV_VIEW_MATRIX * INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
-	float depthTextureY = world.y / world.w;
 	float vertexY = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y;
 
 	// Distance light travels through the water from the scene behind to the
@@ -245,11 +315,32 @@ void fragment() {
 	float path = length(scene_view.xyz / scene_view.w - VERTEX);
 	vec3 transmittance = pow(max(absorptionColor.rgb, vec3(1e-4)), vec3(path / absorptionDistance));
 
-	// Foam
-	vec2 foamUV = uv * foamScale - uvMovement;
-	float foamTex = texture(foamTexture, foamUV).r;
-	float foamMask = 1.0 - clamp((vertexY - depthTextureY) / foamDepth, 0.0, 1.0);
-	float foam = foamTex * foamMask * foamStrength;
+	// Foam. Mask from the unrefracted depth so the shore line doesn't wobble
+	// with the refraction offset.
+	float rawDepth = textureLod(depthTexture, SCREEN_UV, 0.0).r;
+	vec4 rawWorld = INV_VIEW_MATRIX * INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, rawDepth, 1.0);
+	float waterDepth = max(vertexY - rawWorld.y / rawWorld.w, 0.0);
+	float shore = 1.0 - clamp(waterDepth / foamDepth, 0.0, 1.0);
+	float bands = sin((1.0 - shore) * foamBandCount * TAU + TIME * foamBandSpeed) * 0.5 + 0.5;
+	float foamMask = max(shore * shore, shore * bands * 0.6);
+	foamMask = max(foamMask, wake_foam(world_xz_pos));
+
+	// Two world-space layers (seamless across tiles), advected by the surface
+	// normals so the foam rides the ripples instead of sliding like a decal.
+	vec2 foamUV = world_xz_pos * foamScale + blended.xy * foamDistortion;
+	float ft = TIME * foamSpeed;
+	vec2 foamDir2 = vec2(-movementDirection.y, movementDirection.x) * 0.8;
+	float foamTex = texture(foamTexture, foamUV + movementDirection * ft).r
+		* texture(foamTexture, foamUV * 1.7 + foamDir2 * ft).r;
+	foamTex = sqrt(foamTex); // the product of two layers runs dark
+
+	float foam = smoothstep(1.0 - foamMask, 1.0 - foamMask + foamSoftness, foamTex) * foamStrength;
+
+	// Soft intersection: camera-depth gap between the surface and the geometry
+	// directly behind it (unrefracted, so the edge doesn't shimmer).
+	vec4 rawView = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, rawDepth, 1.0);
+	float contactGap = VERTEX.z - rawView.z / rawView.w;
+	float edgeAlpha = edgeFadeDistance > 0.0 ? smoothstep(0.0, edgeFadeDistance, contactGap) : 1.0;
 
 	// Light entering from below loses what the surface reflects (Schlick, F0
 	// of water ~0.02); the reflected part comes from SSR/IBL instead.
@@ -287,4 +378,5 @@ void fragment() {
 	ROUGHNESS = mix(roughness * (1.0 - basic_fresnel), 1.0, foam);
 	NORMAL_MAP = blended * 0.5 + 0.5;
 	METALLIC = mix(metallic, 0.0, foam);
+	ALPHA = edgeAlpha;
 }
