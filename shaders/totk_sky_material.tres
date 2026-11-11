@@ -1,0 +1,51 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://b56w5jfjgbac1"]
+
+[ext_resource type="Shader" uid="uid://q8n320hfy1ok" path="res://shaders/totk_sky.gdshader" id="1"]
+
+[sub_resource type="FastNoiseLite" id="n_density"]
+noise_type = 3
+frequency = 0.008
+fractal_gain = 0.35
+
+[sub_resource type="NoiseTexture2D" id="tex_density"]
+noise = SubResource("n_density")
+seamless = true
+
+[sub_resource type="FastNoiseLite" id="n_flow"]
+noise_type = 3
+frequency = 0.02
+fractal_octaves = 3
+
+[sub_resource type="NoiseTexture2D" id="tex_flow"]
+noise = SubResource("n_flow")
+seamless = true
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/sun_intensity = 22.0
+shader_parameter/exposure = 1.0
+shader_parameter/rayleigh_beta = Vector3(5.8e-06, 1.35e-05, 3.31e-05)
+shader_parameter/mie_beta = 2.1e-05
+shader_parameter/mie_g = 0.76
+shader_parameter/rayleigh_scale_height = 8000.0
+shader_parameter/mie_scale_height = 1200.0
+shader_parameter/camera_height = 800.0
+shader_parameter/ground_albedo = Color(0.16, 0.18, 0.14, 1)
+shader_parameter/haze_amount = 0.35
+shader_parameter/horizon_tint = Color(0.62, 0.7, 0.78, 1)
+shader_parameter/cloud_density = SubResource("tex_density")
+shader_parameter/cloud_flow = SubResource("tex_flow")
+shader_parameter/coverage_bias = 0.44
+shader_parameter/cloud_scale = 0.3
+shader_parameter/flow_strength = 1.0
+shader_parameter/flow_amount = 0.2
+shader_parameter/wind = Vector2(0.02, 0.001)
+shader_parameter/horizon_bend = 1.8
+shader_parameter/plane_offset = 0.12
+shader_parameter/edge_width = 0.05
+shader_parameter/edge_gain = 6.0
+shader_parameter/cloud_body_tint = Color(0.92, 0.94, 1, 1)
+shader_parameter/cloud_shadow_tint = Color(0.68, 0.74, 0.9, 1)
+shader_parameter/cloud_rim_strength = 1.6
+shader_parameter/overcast = 0.0
+shader_parameter/overcast_tint = Color(0.5, 0.58, 0.45, 1)

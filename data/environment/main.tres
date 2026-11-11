@@ -1,5 +1,7 @@
 [gd_resource type="Environment" format=3 uid="uid://bo22vvl5ev0to"]
 
+[ext_resource type="Sky" uid="uid://b4tfev1splj04" path="res://shaders/main_sky.tres" id="1_q0qwx"]
+
 [sub_resource type="Curve" id="Curve_m8nfy"]
 _data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.43392074, 0.2865169), 2.5116317, 2.5116317, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
 point_count = 3
@@ -17,14 +19,9 @@ curve_x = SubResource("Curve_m8nfy")
 curve_y = SubResource("Curve_1ijy3")
 curve_z = SubResource("Curve_01s5a")
 
-[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_qptwq"]
-
-[sub_resource type="Sky" id="Sky_q0qwx"]
-sky_material = SubResource("ProceduralSkyMaterial_qptwq")
-
 [resource]
 background_mode = 2
-sky = SubResource("Sky_q0qwx")
+sky = ExtResource("1_q0qwx")
 ambient_light_color = Color(0.549925, 0.3333693, 0.15485796, 1)
 tonemap_mode = 4
 tonemap_white = 6.0

@@ -1,0 +1,6 @@
+[gd_resource type="Sky" format=3 uid="uid://b4tfev1splj04"]
+
+[ext_resource type="Material" uid="uid://b56w5jfjgbac1" path="res://shaders/totk_sky_material.tres" id="1_kgtua"]
+
+[resource]
+sky_material = ExtResource("1_kgtua")
