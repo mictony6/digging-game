@@ -3,19 +3,127 @@
 [ext_resource type="Script" uid="uid://1putqdug6bus" path="res://entities/crawler/crawler.gd" id="1_1kkq2"]
 [ext_resource type="PackedScene" uid="uid://dsc6lqrp4fagq" path="res://assets/meshes/crawler/crawler_rigged.gltf" id="1_lam4l"]
 [ext_resource type="Script" uid="uid://b3usssf8jsfah" path="res://systems/health/has_health.gd" id="3_045k0"]
+[ext_resource type="Texture2D" uid="uid://2saksf1ccs26" path="res://assets/textures/flame/FireSpot.png" id="4_045k0"]
+[ext_resource type="Script" uid="uid://cp5a0y857k43q" path="res://systems/state machine/StateMachine.gd" id="sm_machine"]
+[ext_resource type="Script" uid="uid://scfmh5iotmu1" path="res://entities/crawler/states/attack.gd" id="st_attack"]
+[ext_resource type="Script" uid="uid://xy8gkuca0hn3" path="res://entities/crawler/states/chase.gd" id="st_chase"]
+[ext_resource type="Script" uid="uid://ob4asuvolbk2" path="res://entities/crawler/states/dead.gd" id="st_dead"]
+[ext_resource type="Script" uid="uid://btfd67gnjn6l4" path="res://entities/crawler/states/idle.gd" id="st_idle"]
+[ext_resource type="Script" uid="uid://cc3kfxppk08bm" path="res://entities/crawler/states/jump.gd" id="st_jump"]
 
-[node name="Crawler" type="Node3D" unique_id=2023624991]
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_1kkq2"]
+radius = 0.2475586
+height = 0.4951172
+
+[sub_resource type="CurveTexture" id="CurveTexture_rrmck"]
+
+[sub_resource type="Curve" id="Curve_raqto"]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.0929878, 1), 1.3617721, 0.13299336, 0, 0, Vector2(1, 0.53915656), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="CurveTexture" id="CurveTexture_045k0"]
+curve = SubResource("Curve_raqto")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_1kkq2"]
+angle_min = -89.99999
+angle_max = 90.000015
+direction = Vector3(0, 1, 0)
+spread = 15.0
+initial_velocity_min = 1.0
+initial_velocity_max = 6.0
+scale_min = 0.25
+scale_curve = SubResource("CurveTexture_045k0")
+alpha_curve = SubResource("CurveTexture_rrmck")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1kkq2"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.45226204, 0.07428161, 0.18307567, 1)
+albedo_texture = ExtResource("4_045k0")
+billboard_mode = 3
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="QuadMesh_045k0"]
+material = SubResource("StandardMaterial3D_1kkq2")
+size = Vector2(0.5, 0.5)
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_eibtr"]
+radius = 1.0
+
+[node name="CharacterBody3D" type="CharacterBody3D" unique_id=685533243 node_paths=PackedStringArray("bite_particles")]
+collision_layer = 1024
+collision_mask = 4
 script = ExtResource("1_1kkq2")
+CRAWLER_SPEED = 2.0
+aggro_range = 5.0
+lose_interest_range = 10.0
+attack_range = 1.25
+bite_window_start = 0.25
+attack_cooldown = 0.5
+bite_particles = NodePath("BiteParticles")
 
-[node name="crawler_rigged2" parent="." unique_id=527311151 instance=ExtResource("1_lam4l")]
-
-[node name="AnimationPlayer" parent="crawler_rigged2" index="1" unique_id=237656937]
-root_motion_track = NodePath("Armature/Skeleton3D:Root")
-autoplay = &"Idle"
-speed_scale = 0.5
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=839991821]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04175079, 0)
+shape = SubResource("CapsuleShape3D_1kkq2")
 
 [node name="HasHealth" type="Node" parent="." unique_id=747237081]
 script = ExtResource("3_045k0")
+max_health = 30.0
+current_health = 30.0
 metadata/_custom_type_script = "uid://b3usssf8jsfah"
 
-[editable path="crawler_rigged2"]
+[node name="NavigationAgent3D" type="NavigationAgent3D" parent="." unique_id=1747104411]
+
+[node name="Crawler" type="Node3D" parent="." unique_id=2023624991]
+transform = Transform3D(0.27, 0, 0, 0, 0.27, 0, 0, 0, 0.27, 0, 0, 0)
+
+[node name="crawler_rigged2" parent="Crawler" unique_id=527311151 instance=ExtResource("1_lam4l")]
+
+[node name="AnimationPlayer" parent="Crawler/crawler_rigged2" index="1" unique_id=817757305]
+root_motion_track = NodePath("Armature/Skeleton3D:Root")
+
+[node name="BiteParticles" type="GPUParticles3D" parent="." unique_id=766894522]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.23926672, -0.8133483)
+emitting = false
+amount = 24
+one_shot = true
+explosiveness = 1.0
+fixed_fps = 60
+process_material = SubResource("ParticleProcessMaterial_1kkq2")
+draw_pass_1 = SubResource("QuadMesh_045k0")
+
+[node name="BoneAttachment3D" type="BoneAttachment3D" parent="." unique_id=1782034483]
+bone_name = "LipForward"
+bone_idx = 16
+use_external_skeleton = true
+external_skeleton = NodePath("../Crawler/crawler_rigged2/Armature/Skeleton3D")
+
+[node name="BiteHitBox" type="Area3D" parent="BoneAttachment3D" unique_id=1635128261]
+collision_layer = 0
+monitoring = false
+monitorable = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="BoneAttachment3D/BiteHitBox" unique_id=1865091349]
+shape = SubResource("SphereShape3D_eibtr")
+debug_color = Color(0.9797557, 0.14348799, 0, 0.41960785)
+
+[node name="StateMachine" type="Node" parent="." unique_id=1680153121 node_paths=PackedStringArray("initial_state")]
+script = ExtResource("sm_machine")
+initial_state = NodePath("Idle")
+
+[node name="Idle" type="Node" parent="StateMachine" unique_id=1135287439]
+script = ExtResource("st_idle")
+
+[node name="Chase" type="Node" parent="StateMachine" unique_id=1574988789]
+script = ExtResource("st_chase")
+
+[node name="Attack" type="Node" parent="StateMachine" unique_id=1102160871]
+script = ExtResource("st_attack")
+
+[node name="Jump" type="Node" parent="StateMachine" unique_id=310742278]
+script = ExtResource("st_jump")
+
+[node name="Dead" type="Node" parent="StateMachine" unique_id=1874192884]
+script = ExtResource("st_dead")
+
+[editable path="Crawler/crawler_rigged2"]
