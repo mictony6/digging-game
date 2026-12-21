@@ -13,10 +13,17 @@ extends Node3D
 var _length: float = 1.0
 var _progress: float = 0.0
 
+func _ready() -> void:
+	# The beam hangs off the arm bone, which sways every frame. The impact
+	# effects belong to the hit point in world space, so detach them from that
+	# motion; otherwise the arm drags them off the surface between aim() calls.
+	_halo.top_level = true
+	_flames.top_level = true
+
 ## Stretches the beam to reach a global-space target. The node itself is NOT
 ## rotated: the beam launches along this node's -Z (the emitter's direction)
 ## and the shader curves it over to the target.
-## Call every physics frame while the beam is visible.
+## Call every rendered frame while the beam is visible.
 func aim(target: Vector3, normal: Vector3 = Vector3.ZERO) -> void:
 	# The beam terminates slightly off the surface, and the halo and flames
 	# are centered on that same point — so the tip and halo always connect,

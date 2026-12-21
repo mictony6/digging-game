@@ -27,7 +27,7 @@ radius = 0.8707903
 
 [node name="cave_pillar" unique_id=1697288309 instance=ExtResource("1_y8gu6")]
 
-[node name="Cylinder" parent="." index="0" unique_id=1209431573]
+[node name="Cylinder" parent="." index="0" unique_id=442079535]
 material_override = SubResource("StandardMaterial3D_st3ec")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="Cylinder" index="0" unique_id=1700945074]

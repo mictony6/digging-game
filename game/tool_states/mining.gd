@@ -11,6 +11,7 @@ var _particle_pool: Array[GPUParticles3D] = []
 var _particle_index: int = 0
 
 var _exited = false
+var _current_interactable: IsLaserInteractable
 
 func _ready() -> void:
 	super._ready()
@@ -32,23 +33,52 @@ func enter(_previous_state_path: String, _data := {}) -> void:
 
 
 func physics_update(delta: float) -> void:
-	if tool.current_attachment != ToolManager.Attachment.MINING \
-				or not tool.pressed or tool.current_durability <= 0:
+	if not tool.is_firing() or not tool.can_hit():
 		finished.emit(IDLE)
 		return
-	if tool.tool_raycast.is_colliding():
-		beam.aim(tool.tool_raycast.get_collision_point(), tool.tool_raycast.get_collision_normal())
-	if !tick_cooldown(delta):
+
+	_update_interactable()
+
+	# Interactables are held, not hit: beam on, no damage, no battery cost.
+	if _current_interactable:
+		beam.show()
 		return
-	if tool.can_hit():
+
+	if tick_cooldown(delta):
 		perform_hit()
-		sparks_stream_player.global_position = tool.tool_raycast.get_collision_point()
-	else:
-		finished.emit(IDLE)
+
+
+## Runs every rendered frame (the camera turns in _process), so the beam tip,
+## light and sound track the crosshair instead of updating once per physics tick
+## or once per hit.
+func update(_delta: float) -> void:
+	tool.tool_raycast.force_raycast_update()
+	if not tool.tool_raycast.is_colliding():
 		return
+	var point := tool.tool_raycast.get_collision_point()
+	var normal := tool.tool_raycast.get_collision_normal()
+	beam.aim(point, normal)
+	flicker.global_position = point + normal * 0.1
+	sparks_stream_player.global_position = point
+
+## Starts/ends interaction when the interactable under the crosshair changes.
+func _update_interactable() -> void:
+	var now := tool.get_laser_interactable()
+	if now == _current_interactable:
+		return
+	_end_interaction()
+	_current_interactable = now
+	if _current_interactable:
+		_current_interactable.start_interaction()
+
+func _end_interaction() -> void:
+	if is_instance_valid(_current_interactable):
+		_current_interactable.end_interaction()
+	_current_interactable = null
 
 
 func exit():
+	_end_interaction()
 	sparks_stream_player.stop()
 	beam.hide()
 	flicker.hide()
@@ -68,7 +98,6 @@ func perform_hit() -> void:
 	_damage_bodies_in_aoe(target, collision_point)
 	_play_particles(collision_point, collision_normal)
 
-	flicker.global_position = collision_point + collision_normal * 0.1
 	flicker.flash()
 	tool.tool_current_cooldown = tool.tool_max_cooldown
 

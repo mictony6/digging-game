@@ -1,5 +1,8 @@
 // TotK-style sky: physically based single-scattering atmosphere (Rayleigh + Mie, ray-marched) plus a
 // toon-lit, domain-warped cloud layer. See documentation/totk_sky_clouds_spec.md.
+// Clouds take their colours from authored palettes (base, highlight, shadow, backlight), as the game's do from its
+// environment palettes; the atmosphere only sets how bright they are. Three palettes (day, sunset, night) are
+// blended by the sun's height.
 // LIGHT0_DIRECTION points toward the sun in sky shaders.
 shader_type sky;
 
@@ -26,15 +29,53 @@ uniform float cloud_scale = 0.07;
 uniform float flow_strength = 0.66;
 uniform float flow_amount = 0.2;
 uniform vec2  wind = vec2(0.002, 0.0007);
-uniform float horizon_bend = 1.8;
+uniform float horizon_bend = 1.8;   // the game's dome bend: p += d * r^16 * this, r = 1 at the horizon
 uniform float plane_offset = 0.12;
 uniform float edge_width : hint_range(0.0, 1.0) = 0.05;
 uniform float edge_gain = 6.0;
-uniform vec3  cloud_body_tint : source_color = vec3(0.92, 0.94, 1.0);
-uniform vec3  cloud_shadow_tint : source_color = vec3(0.68, 0.74, 0.9);
 uniform float cloud_rim_strength = 1.6;
 uniform float overcast : hint_range(0.0, 1.0) = 0.0;   // 0 = fair weather, 1 = grey overcast
 uniform vec3  overcast_tint : source_color = vec3(0.50, 0.58, 0.45);
+
+// ---- Cloud palettes ----
+// base: the cloud body; highlight: the lit side; shadow: the self-shadowed side (the two-layer edge);
+// backlight: the rim around clouds near the sun. intensity scales the whole palette.
+group_uniforms cloud_palette_day;
+uniform vec3  day_base : source_color = vec3(0.93, 0.95, 1.0);
+uniform vec3  day_highlight : source_color = vec3(1.0, 1.0, 0.96);
+uniform vec3  day_shadow : source_color = vec3(0.60, 0.67, 0.84);
+uniform vec3  day_backlight : source_color = vec3(1.0, 0.95, 0.80);
+uniform float day_intensity : hint_range(0.0, 4.0) = 1.0;
+group_uniforms cloud_palette_sunset;
+uniform vec3  sunset_base : source_color = vec3(0.92, 0.70, 0.62);
+uniform vec3  sunset_highlight : source_color = vec3(1.0, 0.76, 0.48);
+uniform vec3  sunset_shadow : source_color = vec3(0.46, 0.40, 0.58);
+uniform vec3  sunset_backlight : source_color = vec3(1.0, 0.58, 0.24);
+uniform float sunset_intensity : hint_range(0.0, 4.0) = 1.0;
+group_uniforms cloud_palette_night;
+uniform vec3  night_base : source_color = vec3(0.20, 0.23, 0.32);
+uniform vec3  night_highlight : source_color = vec3(0.30, 0.33, 0.44);
+uniform vec3  night_shadow : source_color = vec3(0.09, 0.10, 0.16);
+uniform vec3  night_backlight : source_color = vec3(0.34, 0.36, 0.50);
+uniform float night_intensity : hint_range(0.0, 4.0) = 1.0;
+group_uniforms cloud_palette_blend;
+uniform float sunset_height : hint_range(0.0, 1.0) = 0.35;  // sun height (sin of elevation) where sunset colours end
+uniform float night_height : hint_range(0.0, 0.5) = 0.12;   // how far below the horizon night is complete
+uniform float palette_amount : hint_range(0.0, 1.0) = 1.0;  // 0: colours from the atmosphere only, for comparison
+group_uniforms;
+
+struct CloudPalette { vec3 base; vec3 highlight; vec3 shadow; vec3 backlight; };
+
+CloudPalette palette_at(float sun_y) {
+	float to_sunset = 1.0 - smoothstep(0.0, sunset_height, sun_y);   // 0 high sun, 1 at the horizon
+	float to_night = smoothstep(0.0, -night_height, sun_y);          // 0 at the horizon, 1 below it
+	CloudPalette p;
+	p.base = mix(mix(day_base * day_intensity, sunset_base * sunset_intensity, to_sunset), night_base * night_intensity, to_night);
+	p.highlight = mix(mix(day_highlight * day_intensity, sunset_highlight * sunset_intensity, to_sunset), night_highlight * night_intensity, to_night);
+	p.shadow = mix(mix(day_shadow * day_intensity, sunset_shadow * sunset_intensity, to_sunset), night_shadow * night_intensity, to_night);
+	p.backlight = mix(mix(day_backlight * day_intensity, sunset_backlight * sunset_intensity, to_sunset), night_backlight * night_intensity, to_night);
+	return p;
+}
 
 const float R_PLANET = 6360e3;
 const float R_ATMO = 6420e3;
@@ -132,6 +173,12 @@ void sky() {
 	if (dir.y > 0.0) {
 		// Perspective cloud plane: big flat layer that recedes into horizontal bands at the horizon.
 		vec2 p = dir.xz / (dir.y + plane_offset);
+		// The game's dome bend (cloud vertex shader): d = p / 1.604 with 1.604 the dome's radius, p += d * r^16 * 1.8.
+		// Here R is the plane's radius at the horizon, so r runs 0 overhead to 1 at the horizon, and the same relative
+		// push is p *= 1 + r^16 * horizon_bend / 1.604: flat overhead, a sharp stretch just above the horizon.
+		float R = 1.0 / plane_offset;
+		float r2 = min(dot(p, p) / (R * R), 1.0);
+		p *= 1.0 + pow(r2, 8.0) * horizon_bend / 1.604;
 		vec2 sc = wind * TIME;
 
 		// Gentle domain warp only: the reference has long calm bands, not swirls.
@@ -155,16 +202,23 @@ void sky() {
 		float thick = smoothstep(0.35, 0.7, dens_a);   // thick cloud is darker/greyer when overcast
 
 		vec3 ambient = atmosphere(vec3(0.0, 1.0, 0.0), sun, sun_rgb, 4, 3, trans) * 0.9;
-		vec3 lit = (sun_t * sun_rgb * max(sun.y, 0.0) * 0.09 + ambient * 0.8) * cloud_body_tint;
-		vec3 shade = (ambient * 1.0 + sun_t * sun_rgb * 0.03) * cloud_shadow_tint;
-		vec3 body = mix(lit, shade, edge);
+		vec3 lit = sun_t * sun_rgb * max(sun.y, 0.0) * 0.09 + ambient * 0.8;
+		vec3 shade = ambient * 1.0 + sun_t * sun_rgb * 0.03;
+		vec3 body_atmo = mix(lit, shade, edge);
+		// Authored colours at the atmosphere's brightness: the palette sets the hue, the light only the level.
+		CloudPalette pal = palette_at(sun.y);
+		float level_lit = dot(lit, vec3(0.333)), level_shade = dot(shade, vec3(0.333));
+		vec3 lit_pal = mix(pal.base, pal.highlight, 0.5) * level_lit;
+		vec3 shade_pal = pal.shadow * level_shade;
+		vec3 body = mix(body_atmo, mix(lit_pal, shade_pal, edge), palette_amount);
 		// Overcast: cloud tone is a dim green-grey, modulated by thickness.
 		float lum = dot(body, vec3(0.333));
 		vec3 grey = overcast_tint * lum * mix(1.1, 0.55, thick) * 0.9;
 		body = mix(body, grey, overcast);
 
 		float rim = pow(mu, 20.0) * (1.0 - coverage * 0.5) * clamp(1.0 - edge, 0.0, 1.0) * smoothstep(0.0, 0.5, coverage);
-		body += sun_t * sun_rgb * rim * cloud_rim_strength * 0.05 * (1.0 - overcast);
+		vec3 rim_col = mix(sun_t * sun_rgb, pal.backlight * dot(sun_t * sun_rgb, vec3(0.333)), palette_amount);
+		body += rim_col * rim * cloud_rim_strength * 0.05 * (1.0 - overcast);
 
 		// Aerial perspective: clouds melt into the horizon haze.
 		float melt = 1.0 - smoothstep(0.02, 0.5, dir.y);

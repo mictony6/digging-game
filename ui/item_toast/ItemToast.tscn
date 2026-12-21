@@ -1,53 +1,52 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dqrgh4wiamxdf"]
 
-[ext_resource type="Script" path="res://ui/item_toast/item_toast.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://b05swh6u4w6tb" path="res://ui/item_toast/item_toast.gd" id="1_script"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bg"]
+content_margin_left = 8.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
 bg_color = Color(0.06, 0.06, 0.08, 0.82)
 corner_radius_top_left = 4
 corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
-content_margin_left = 8.0
-content_margin_top = 6.0
-content_margin_right = 12.0
-content_margin_bottom = 6.0
 
-[node name="ItemToast" type="PanelContainer"]
+[node name="ItemToast" type="PanelContainer" unique_id=539424742]
 custom_minimum_size = Vector2(248, 0)
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_bg")
 script = ExtResource("1_script")
 
-[node name="HBoxContainer" type="HBoxContainer" parent="."]
+[node name="HBoxContainer" type="HBoxContainer" parent="." unique_id=1953611534]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 10
 alignment = 1
 
-[node name="Icon" type="TextureRect" parent="HBoxContainer"]
+[node name="Icon" type="TextureRect" parent="HBoxContainer" unique_id=727428259]
 custom_minimum_size = Vector2(40, 40)
 layout_mode = 2
 size_flags_vertical = 4
 expand_mode = 2
 stretch_mode = 5
 
-[node name="VBox" type="VBoxContainer" parent="HBoxContainer"]
+[node name="VBox" type="VBoxContainer" parent="HBoxContainer" unique_id=1551243655]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
 theme_override_constants/separation = 2
 
-[node name="NameLabel" type="Label" parent="HBoxContainer/VBox"]
+[node name="NameLabel" type="Label" parent="HBoxContainer/VBox" unique_id=242069828]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.95, 0.9, 1)
 theme_override_font_sizes/font_size = 14
 text = "Item Name"
 vertical_alignment = 1
 
-[node name="QtyLabel" type="Label" parent="HBoxContainer/VBox"]
+[node name="QtyLabel" type="Label" parent="HBoxContainer/VBox" unique_id=715996604]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.7, 0.85, 0.7, 0.9)
 theme_override_font_sizes/font_size = 12
-text = ""
 vertical_alignment = 1

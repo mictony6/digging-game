@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://4o864pkqnce2"]
 
-[ext_resource type="Script" path="res://systems/mineable/has_drops.gd" id="1_hasdro"]
+[ext_resource type="Script" uid="uid://dds4o604ms3ex" path="res://systems/mineable/has_drops.gd" id="1_hasdro"]
 
-[node name="HasDrops" type="Node"]
+[node name="HasDrops" type="Node" unique_id=1447562106]
 script = ExtResource("1_hasdro")

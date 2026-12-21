@@ -9,6 +9,7 @@
 [sub_resource type="SystemFont" id="SystemFont_420xn"]
 font_names = PackedStringArray("Ebrima", "Arial")
 font_weight = 700
+subpixel_positioning = 0
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_420xn"]
 texture = ExtResource("2_x2xcb")

@@ -370,10 +370,7 @@ light_color = Color(0.36351272, 0.6896181, 0.7917227, 1)
 light_volumetric_fog_energy = 0.0
 omni_attenuation = 2.0
 script = ExtResource("4_0dn5l")
-enabled = true
 max_energy = 0.5
-cooldown = 0.5
-start_delay = 1.5
 
 [node name="Area3D2" type="Area3D" parent="." unique_id=866217806]
 collision_layer = 0

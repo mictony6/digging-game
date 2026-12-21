@@ -115,12 +115,24 @@ func upgrade_strength() -> void:
 func is_player_moving() -> bool:
 	return player.direction.length_squared() > 0.001
 
-## True when the tool is aimed at something mineable and ready to swing.
+## True when the trigger is held with the mining attachment equipped.
+func is_firing() -> bool:
+	return pressed and current_attachment == Attachment.MINING
+
+## True when there is a usable target under the crosshair. Rocks need battery;
+## laser interactables (e.g. platform buttons) are free so you can't get stranded.
 func can_hit() -> bool:
-	if not pressed or current_durability <= 0:
-		return false
 	tool_raycast.force_raycast_update()
-	return tool_raycast.is_colliding() and tool_raycast.get_collider() != null
+	if not tool_raycast.is_colliding() or tool_raycast.get_collider() == null:
+		return false
+	return current_durability > 0 or get_laser_interactable() != null
+
+## The IsLaserInteractable on whatever the crosshair is on, or null.
+func get_laser_interactable() -> IsLaserInteractable:
+	var collider := tool_raycast.get_collider()
+	if collider == null:
+		return null
+	return collider.get_node_or_null("IsLaserInteractable") as IsLaserInteractable
 
 ## Drains the shared battery by the equipped attachment's per-use cost.
 func consume_battery() -> void:

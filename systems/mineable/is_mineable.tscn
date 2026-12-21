@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://df82oj2nk1e17"]
 
-[ext_resource type="Script" path="res://systems/mineable/is_mineable.gd" id="1_ismine"]
+[ext_resource type="Script" uid="uid://cifltgjkh0p2q" path="res://systems/mineable/is_mineable.gd" id="1_ismine"]
 
-[node name="IsMineable" type="Node"]
+[node name="IsMineable" type="Node" unique_id=976915472]
 script = ExtResource("1_ismine")

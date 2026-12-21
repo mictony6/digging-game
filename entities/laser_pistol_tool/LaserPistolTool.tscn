@@ -1,4 +1,4 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://pfvcwquwrpo1"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_body"]
 size = Vector3(0.08, 0.12, 0.22)
@@ -7,11 +7,11 @@ size = Vector3(0.08, 0.12, 0.22)
 radius = 0.025
 height = 0.16
 
-[node name="LaserPistolTool" type="Node3D"]
+[node name="LaserPistolTool" type="Node3D" unique_id=493823843]
 
-[node name="Body" type="MeshInstance3D" parent="."]
+[node name="Body" type="MeshInstance3D" parent="." unique_id=2116690730]
 mesh = SubResource("BoxMesh_body")
 
-[node name="Barrel" type="MeshInstance3D" parent="."]
+[node name="Barrel" type="MeshInstance3D" parent="." unique_id=2117002601]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.02, -0.18)
 mesh = SubResource("CapsuleMesh_barrel")

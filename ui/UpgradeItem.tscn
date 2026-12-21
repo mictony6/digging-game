@@ -9,11 +9,25 @@ border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.55, 0.50, 0.40, 0.35)
+border_color = Color(0.55, 0.5, 0.4, 0.35)
 corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="bar_bg"]
+bg_color = Color(1, 1, 1, 0.1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="bar_fill"]
+bg_color = Color(0.9, 0.82, 0.6, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
 
 [sub_resource type="StyleBoxFlat" id="btn_normal"]
 bg_color = Color(0.06, 0.05, 0.03, 0.7)
@@ -21,37 +35,23 @@ border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.55, 0.50, 0.40, 0.5)
+border_color = Color(0.55, 0.5, 0.4, 0.5)
 corner_radius_top_left = 4
 corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
 [sub_resource type="StyleBoxFlat" id="btn_hover"]
-bg_color = Color(0.10, 0.08, 0.04, 0.9)
+bg_color = Color(0.1, 0.08, 0.04, 0.9)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.90, 0.82, 0.60, 1.0)
+border_color = Color(0.9, 0.82, 0.6, 1)
 corner_radius_top_left = 4
 corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
-
-[sub_resource type="StyleBoxFlat" id="bar_bg"]
-bg_color = Color(1, 1, 1, 0.10)
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_right = 2
-corner_radius_bottom_left = 2
-
-[sub_resource type="StyleBoxFlat" id="bar_fill"]
-bg_color = Color(0.90, 0.82, 0.60, 1.0)
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_right = 2
-corner_radius_bottom_left = 2
 
 [sub_resource type="StyleBoxEmpty" id="btn_focus"]
 
@@ -63,8 +63,8 @@ script = ExtResource("1_hrcar")
 [node name="Margin" type="MarginContainer" parent="." unique_id=9000001]
 layout_mode = 2
 theme_override_constants/margin_left = 14
-theme_override_constants/margin_right = 14
 theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 14
 theme_override_constants/margin_bottom = 10
 
 [node name="HBoxContainer" type="HBoxContainer" parent="Margin" unique_id=1873896952]
@@ -87,7 +87,7 @@ theme_override_constants/separation = 4
 
 [node name="UpgradeName" type="Label" parent="Margin/HBoxContainer/InfoVBox" unique_id=2053924459]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.92, 0.88, 0.78, 1.0)
+theme_override_colors/font_color = Color(0.92, 0.88, 0.78, 1)
 theme_override_font_sizes/font_size = 16
 text = "TIER UPGRADE"
 
@@ -96,21 +96,22 @@ custom_minimum_size = Vector2(0, 5)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
+theme_override_styles/background = SubResource("bar_bg")
+theme_override_styles/fill = SubResource("bar_fill")
 max_value = 20.0
 step = 1.0
 show_percentage = false
-theme_override_styles/background = SubResource("bar_bg")
-theme_override_styles/fill = SubResource("bar_fill")
 
 [node name="ActionButton" type="Button" parent="Margin/HBoxContainer" unique_id=1523171554]
 custom_minimum_size = Vector2(120, 0)
 layout_mode = 2
 size_flags_vertical = 4
-theme_override_colors/font_color = Color(0.65, 0.60, 0.50, 0.85)
-theme_override_colors/font_hover_color = Color(0.92, 0.88, 0.78, 1.0)
+theme_override_colors/font_color = Color(0.65, 0.6, 0.5, 0.85)
+theme_override_colors/font_hover_color = Color(0.92, 0.88, 0.78, 1)
 theme_override_font_sizes/font_size = 14
 theme_override_styles/normal = SubResource("btn_normal")
-theme_override_styles/hover = SubResource("btn_hover")
 theme_override_styles/pressed = SubResource("btn_hover")
+theme_override_styles/hover = SubResource("btn_hover")
 theme_override_styles/focus = SubResource("btn_focus")
-text = "UPGRADE\n100 coins"
+text = "UPGRADE
+100 coins"

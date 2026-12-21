@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://cb8jyi2m020up"]
 
 [ext_resource type="Script" uid="uid://g8y88vl4knrw" path="res://entities/spike_roller/spike_roller.gd" id="1_yb7q2"]
-[ext_resource type="ArrayMesh" uid="uid://bngbkw4kknrbk" path="res://assets/meshes/spike_roller/spike_roller_Circle.res" id="2_078fa"]
+[ext_resource type="ArrayMesh" uid="uid://b8vteo7reh7lh" path="res://assets/meshes/spike_roller/spike_roller_Circle.res" id="2_078fa"]
 
 [sub_resource type="PhysicsMaterial" id="PhysicsMaterial_gphw0"]
 
@@ -10,6 +10,7 @@ height = 0.38678086
 radius = 0.925
 
 [node name="SpikeRoller" type="RigidBody3D" unique_id=1011568834]
+physics_interpolation_mode = 1
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0)
 collision_layer = 512
 collision_mask = 4

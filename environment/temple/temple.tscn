@@ -65,10 +65,10 @@ data = PackedVector3Array(-0.103599995, -2.0077, -1.8652999, -0.4095, 0.9012, -2
 
 [node name="Temple" unique_id=1099648285 instance=ExtResource("1_fmy7i")]
 
-[node name="Cube" parent="." index="0" unique_id=1171590592]
+[node name="Cube" parent="." index="0" unique_id=1229839715]
 material_override = SubResource("StandardMaterial3D_bqcjr")
 
-[node name="Plane_001" parent="." index="1" unique_id=798959151]
+[node name="Plane_001" parent="." index="1" unique_id=1398708151]
 material_override = SubResource("StandardMaterial3D_qqkhg")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="Plane_001" index="0" unique_id=253748502]
@@ -78,7 +78,7 @@ collision_mask = 0
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Plane_001/StaticBody3D" index="0" unique_id=111911582]
 shape = SubResource("ConcavePolygonShape3D_fmy7i")
 
-[node name="Cube_001" parent="." index="2" unique_id=1455507084]
+[node name="Cube_001" parent="." index="2" unique_id=2001668510]
 material_override = SubResource("StandardMaterial3D_xyyyw")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="Cube_001" index="0" unique_id=675267966]
@@ -88,7 +88,7 @@ collision_mask = 0
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Cube_001/StaticBody3D" index="0" unique_id=872810736]
 shape = SubResource("ConcavePolygonShape3D_5jrou")
 
-[node name="Cube_004" parent="." index="4" unique_id=1584402370]
+[node name="Cube_004" parent="." index="4" unique_id=1498107938]
 material_override = SubResource("StandardMaterial3D_qrvao")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="Cube_004" index="0" unique_id=1680784645]
